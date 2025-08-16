@@ -1,0 +1,384 @@
+openapi: 3.0.0
+info:
+  title: Bio-Organism Management API
+  description: |
+    Interface for managing biological entities within the ecosystem.
+    Each organism maintains vital signs, undergoes mutations, and 
+    interacts with the collective biomass.
+  version: 1.0.0
+  contact:
+    name: Dr. Cronenberg
+    email: flesh@biotech.lab
+  
+servers:
+  - url: https://api.flesh-network.bio/v1
+    description: Primary organism cluster
+  - url: https://staging.flesh-network.bio/v1
+    description: Experimental mutation environment
+
+tags:
+  - name: organisms
+    description: Living entity management
+  - name: mutations
+    description: Genetic modification protocols
+  - name: vitals
+    description: Health monitoring systems
+  - name: ecosystem
+    description: Collective biomass operations
+
+paths:
+  /organisms:
+    get:
+      tags:
+        - organisms
+      summary: Retrieve organism colony
+      description: Fetches all living entities from the biomass collective
+      operationId: getOrganisms
+      parameters:
+        - name: species
+          in: query
+          description: Filter by organism species
+          schema:
+            type: string
+            enum: [parasitic, symbiotic, predatory, hybrid]
+        - name: health_status
+          in: query
+          description: Filter by vital sign status
+          schema:
+            type: string
+            enum: [thriving, stable, infected, necrotic]
+        - name: limit
+          in: query
+          description: Maximum organisms to retrieve
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+      responses:
+        '200':
+          description: Healthy colony retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Organism'
+        '429':
+          description: Immune system rejection - too many requests
+        '500':
+          description: Systemic infection - internal failure
+    
+    post:
+      tags:
+        - organisms
+      summary: Spawn new organism
+      description: Inject a new biological entity into the ecosystem
+      operationId: createOrganism
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganismInput'
+      responses:
+        '201':
+          description: Organism successfully spawned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organism'
+        '400':
+          description: Malformed genetic sequence
+        '409':
+          description: Organism already exists - rejection
+
+  /organisms/{organismId}:
+    get:
+      tags:
+        - organisms
+      summary: Examine specific organism
+      description: Perform deep scan of individual entity
+      operationId: getOrganismById
+      parameters:
+        - name: organismId
+          in: path
+          required: true
+          description: Unique organism identifier
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Organism located and scanned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organism'
+        '404':
+          description: Organism not found - tissue gap
+        '410':
+          description: Organism deceased - necrotic tissue
+    
+    delete:
+      tags:
+        - organisms
+      summary: Terminate organism
+      description: Trigger controlled necrosis for entity removal
+      operationId: deleteOrganism
+      parameters:
+        - name: organismId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Organism successfully terminated
+        '404':
+          description: Organism not found
+        '423':
+          description: Organism locked - cannot terminate
+
+  /organisms/{organismId}/mutate:
+    post:
+      tags:
+        - mutations
+      summary: Apply genetic mutation
+      description: Modify organism's genetic sequence
+      operationId: mutateOrganism
+      parameters:
+        - name: organismId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Mutation'
+      responses:
+        '200':
+          description: Mutation successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organism'
+        '400':
+          description: Incompatible mutation
+        '500':
+          description: Mutation caused systemic failure
+
+  /organisms/{organismId}/vitals:
+    get:
+      tags:
+        - vitals
+      summary: Monitor vital signs
+      description: Real-time health metrics from organism's nervous system
+      operationId: getVitals
+      parameters:
+        - name: organismId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Vital signs retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VitalSigns'
+            text/event-stream:
+              schema:
+                type: string
+                description: Live vital sign stream
+        '404':
+          description: Organism not found
+        '503':
+          description: Vital monitoring systems offline
+
+  /ecosystem/health:
+    get:
+      tags:
+        - ecosystem
+      summary: Collective health status
+      description: Analyze overall ecosystem vitality
+      operationId: getEcosystemHealth
+      responses:
+        '200':
+          description: Ecosystem analysis complete
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EcosystemHealth'
+
+  /ecosystem/purge:
+    post:
+      tags:
+        - ecosystem
+      summary: Initiate mass extinction
+      description: Emergency protocol - terminate all infected organisms
+      operationId: purgeEcosystem
+      security:
+        - ApiKeyAuth: []
+        - BioAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirmation_code:
+                  type: string
+                  description: Biometric confirmation sequence
+                target_status:
+                  type: string
+                  enum: [infected, necrotic, all]
+      responses:
+        '202':
+          description: Purge initiated
+        '401':
+          description: Membrane penetration failed - unauthorized
+        '403':
+          description: Insufficient genetic permissions
+
+components:
+  schemas:
+    Organism:
+      type: object
+      required:
+        - id
+        - species
+        - created_at
+        - health_status
+        - neural_capacity
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique genetic identifier
+        species:
+          type: string
+          enum: [parasitic, symbiotic, predatory, hybrid]
+        created_at:
+          type: string
+          format: date-time
+          description: Spawning timestamp
+        health_status:
+          type: string
+          enum: [thriving, stable, infected, necrotic]
+        neural_capacity:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          description: Cognitive processing power (%)
+        membrane_integrity:
+          type: number
+          format: float
+          description: Structural cohesion rating
+        mutations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mutation'
+        symbiotic_connections:
+          type: integer
+          description: Number of connected organisms
+    
+    OrganismInput:
+      type: object
+      required:
+        - species
+        - neural_capacity
+      properties:
+        species:
+          type: string
+          enum: [parasitic, symbiotic, predatory, hybrid]
+        neural_capacity:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+        initial_mutations:
+          type: array
+          items:
+            type: string
+    
+    Mutation:
+      type: object
+      required:
+        - type
+        - sequence
+      properties:
+        type:
+          type: string
+          enum: [aggressive, defensive, adaptive, reproductive]
+        sequence:
+          type: string
+          description: Genetic modification sequence
+        success_rate:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+        side_effects:
+          type: array
+          items:
+            type: string
+    
+    VitalSigns:
+      type: object
+      properties:
+        pulse_rate:
+          type: integer
+          description: Heartbeats per minute
+        temperature:
+          type: number
+          format: float
+          description: Core temperature (Celsius)
+        toxin_levels:
+          type: number
+          format: float
+          description: Blood toxicity percentage
+        neural_activity:
+          type: string
+          enum: [hyperactive, normal, sluggish, flatline]
+        membrane_pressure:
+          type: number
+          description: Internal pressure (kPa)
+    
+    EcosystemHealth:
+      type: object
+      properties:
+        total_organisms:
+          type: integer
+        infection_rate:
+          type: number
+          format: float
+        biomass_density:
+          type: number
+          format: float
+        collective_intelligence:
+          type: number
+          format: float
+        threat_level:
+          type: string
+          enum: [minimal, moderate, severe, critical]
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Bio-Key
+      description: Genetic access key
+    BioAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: DNA
+      description: Biometric DNA sequence authentication
